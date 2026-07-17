@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Contrarian Cellar — 25 Wineries With a Reason to Exist</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFEDE2;
+    --paper-deep:#E6E2D2;
+    --ink:#211D18;
+    --oxblood:#6B1F2A;
+    --bottle:#28472F;
+    --foil:#9C7514;
+    --plum:#4A3157;
+    --slate:#33566B;
+    --hairline:rgba(33,29,24,.22);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Newsreader',Georgia,serif;
+    font-size:17px;
+    line-height:1.6;
+  }
+  ::selection{background:var(--oxblood);color:var(--paper)}
+
+  /* ---------- masthead ---------- */
+  header{
+    background:var(--bottle);
+    color:var(--paper);
+    padding:72px 24px 64px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;inset:10px;
+    border:1px solid rgba(239,237,226,.35);
+    pointer-events:none;
+  }
+  .mast{max-width:980px;margin:0 auto;position:relative;z-index:1}
+  .kicker{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;letter-spacing:.32em;text-transform:uppercase;
+    color:#C9B77A;margin-bottom:22px;
+  }
+  h1{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:600;
+    font-size:clamp(46px,8vw,92px);
+    line-height:.95;
+    letter-spacing:.01em;
+  }
+  h1 em{font-style:italic;font-weight:500;color:#C9B77A}
+  .dek{
+    max-width:640px;
+    margin-top:26px;
+    font-size:20px;
+    font-style:italic;
+    color:rgba(239,237,226,.9);
+  }
+  .mast-meta{
+    margin-top:34px;display:flex;gap:28px;flex-wrap:wrap;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;
+    color:rgba(239,237,226,.75);text-transform:uppercase;
+  }
+  .mast-meta span b{color:#C9B77A;font-weight:600}
+
+  /* ---------- rationale ---------- */
+  .rationale{
+    max-width:760px;margin:0 auto;padding:64px 24px 20px;
+  }
+  .rationale h2, section h2{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:700;font-size:34px;line-height:1.1;margin-bottom:18px;
+  }
+  .rationale p{margin-bottom:16px}
+  .rationale p:first-of-type::first-letter{
+    font-family:'Cormorant Garamond',serif;
+    font-size:64px;line-height:.8;float:left;
+    padding:6px 10px 0 0;color:var(--oxblood);font-weight:600;
+  }
+  .rule{
+    max-width:760px;margin:26px auto 0;padding:0 24px;
+  }
+  .rule hr{border:none;border-top:1px solid var(--hairline)}
+
+  /* ---------- map ---------- */
+  .map-wrap{max-width:1080px;margin:48px auto 0;padding:0 24px}
+  .map-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .map-head h2{margin-bottom:0}
+  .map-note{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(33,29,24,.6)}
+  #map{
+    height:520px;width:100%;
+    border:1px solid var(--ink);
+    box-shadow:6px 6px 0 rgba(33,29,24,.14);
+    background:var(--paper-deep);
+    z-index:1;
+  }
+  .legend{
+    display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+    border:1px solid var(--ink);
+    background:transparent;color:var(--ink);
+    padding:7px 13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:background .15s,color .15s,opacity .15s;
+  }
+  .chip .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chip.active{background:var(--ink);color:var(--paper)}
+  .chip.dimmed{opacity:.35}
+  .chip:focus-visible{outline:2px solid var(--oxblood);outline-offset:2px}
+
+  /* leaflet marker */
+  .pin{
+    width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+    color:var(--paper);border:1.5px solid var(--paper);
+    box-shadow:0 1px 4px rgba(0,0,0,.4);
+  }
+  .leaflet-popup-content-wrapper{
+    background:var(--paper);color:var(--ink);border-radius:0;
+    border:1px solid var(--ink);box-shadow:4px 4px 0 rgba(33,29,24,.18);
+    font-family:'Newsreader',serif;
+  }
+  .leaflet-popup-content{margin:14px 16px;font-size:15px;line-height:1.45}
+  .leaflet-popup-tip{background:var(--paper);border:1px solid var(--ink)}
+  .pop-name{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:19px;display:block}
+  .pop-claim{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;display:block;margin:4px 0 6px}
+  .pop-link{color:var(--oxblood);font-style:italic}
+
+  /* ---------- cards ---------- */
+  .route{max-width:1080px;margin:56px auto 0;padding:0 24px 40px}
+  .route h2{margin-bottom:6px}
+  .route-sub{font-style:italic;color:rgba(33,29,24,.75);margin-bottom:34px;max-width:640px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:26px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:#F6F4EA;
+    border:1px solid var(--ink);
+    box-shadow:5px 5px 0 rgba(33,29,24,.12);
+    padding:26px 26px 22px;
+    position:relative;
+    display:flex;flex-direction:column;
+    transition:opacity .2s;
+  }
+  .card.hidden{display:none}
+  .card-top{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+    border-bottom:1px solid var(--hairline);padding-bottom:14px;margin-bottom:14px;
+  }
+  .stop-no{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.18em;
+    color:rgba(33,29,24,.55);text-transform:uppercase;margin-bottom:6px;
+  }
+  .card h3{
+    font-family:'Cormorant Garamond',serif;font-weight:700;
+    font-size:29px;line-height:1.02;
+  }
+  .card .place{
+    font-style:italic;font-size:16px;color:rgba(33,29,24,.8);margin-top:4px;
+  }
+  .coords{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;
+    color:rgba(33,29,24,.55);margin-top:6px;
+  }
+  /* the seal — signature element */
+  .seal{
+    flex:none;width:92px;height:92px;border-radius:50%;
+    border:2px solid currentColor;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;line-height:1.5;
+    transform:rotate(-8deg);
+    padding:10px;
+    position:relative;
+    mix-blend-mode:multiply;
+    opacity:.92;
+  }
+  .seal::before{
+    content:"";position:absolute;inset:5px;border-radius:50%;
+    border:1px solid currentColor;opacity:.7;
+  }
+  .card p.body{flex:1;margin-bottom:16px}
+  .facts{
+    border-top:1px solid var(--hairline);padding-top:12px;
+    display:grid;gap:7px;font-size:15px;
+  }
+  .facts div{display:flex;gap:10px}
+  .facts dt{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:rgba(33,29,24,.55);
+    flex:none;width:64px;padding-top:3px;
+  }
+  .facts dd{font-style:italic}
+  .status{
+    position:absolute;top:-11px;right:18px;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;
+    letter-spacing:.2em;text-transform:uppercase;
+    background:var(--ink);color:var(--paper);padding:4px 10px;
+  }
+  .status.appt{background:var(--foil)}
+  .status.exp{background:var(--oxblood)}
+  .maplink{
+    margin-top:14px;align-self:flex-start;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--oxblood);
+    background:none;border:none;cursor:pointer;padding:0;
+    border-bottom:1px solid var(--oxblood);
+  }
+  .maplink:focus-visible{outline:2px solid var(--oxblood);outline-offset:3px}
+
+  /* category tints */
+  .cat-ground{color:var(--oxblood)}
+  .cat-time{color:var(--foil)}
+  .cat-resur{color:var(--plum)}
+  .cat-method{color:var(--slate)}
+  .cat-frontier{color:var(--bottle)}
+  .card[data-cat] .seal{color:inherit}
+  .card.cat-ground{border-top:4px solid var(--oxblood)}
+  .card.cat-time{border-top:4px solid var(--foil)}
+  .card.cat-resur{border-top:4px solid var(--plum)}
+  .card.cat-method{border-top:4px solid var(--slate)}
+  .card.cat-frontier{border-top:4px solid var(--bottle)}
+
+  /* ---------- footer ---------- */
+  .caveats{
+    max-width:760px;margin:24px auto 0;padding:36px 24px 12px;
+    border-top:1px solid var(--hairline);
+  }
+  .caveats h2{font-size:26px}
+  .caveats p{font-size:15.5px;margin-bottom:12px;color:rgba(33,29,24,.85)}
+  footer{
+    margin-top:48px;background:var(--ink);color:rgba(239,237,226,.8);
+    padding:26px 24px;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mast">
+    <div class="kicker">A Field Atlas for the Reluctant Drinker · 25 Stops · 22 Countries</div>
+    <h1>The Contrarian<br><em>Cellar</em></h1>
+    <p class="dek">Twenty-five wineries that could not exist anywhere else, made by anyone else, or for any reason other than the one they state. Not one of them is trying to make supermarket Chardonnay.</p>
+    <div class="mast-meta">
+      <span><b>07</b> Impossible Ground</span>
+      <span><b>07</b> Deep Time</span>
+      <span><b>04</b> Resurrection</span>
+      <span><b>04</b> Method &amp; Defiance</span>
+      <span><b>03</b> Frontier</span>
+    </div>
+  </div>
+</header>
+
+<section class="rationale">
+  <h2>Why this list exists</h2>
+  <p>Most wine is an industrial product wearing an agricultural costume. This atlas is organized around the opposite premise: that the only wines worth crossing an ocean for are the ones with a falsifiable reason to exist — a claim you can stand in front of and verify with your own eyes. A vine growing out of a hand-dug ash crater. A cellar that kept bottling through artillery fire. A grape that was extinct until someone answered a newspaper ad.</p>
+  <p>Every stop below makes exactly one claim, and no two stops make the same one. The claims sort into five families. <strong>Impossible Ground</strong>: places where viticulture defies the terrain itself. <strong>Deep Time</strong>: unbroken continuity measured in centuries or millennia. <strong>Resurrection</strong>: dead grapes, dead wines, and dead traditions brought back. <strong>Method &amp; Defiance</strong>: techniques so strange or circumstances so hostile that the process is the story. <strong>Frontier</strong>: wine deliberately made where the textbooks say it cannot be.</p>
+  <p>The route runs eastward around the planet — New England to the Cape of Good Hope — because that's how you'd actually chain the trips. Read it as one grand circumnavigation or raid it for individual legs; each entry stands alone.</p>
+</section>
+<div class="rule"><hr></div>
+
+<div class="map-wrap">
+  <div class="map-head">
+    <h2>The Route</h2>
+    <span class="map-note">Filter by claim family · Tap a pin for the dossier</span>
+  </div>
+  <div id="map" role="application" aria-label="World map of the 25 wineries"></div>
+  <div class="legend" id="legend">
+    <button class="chip active" data-filter="all"><span class="dot" style="background:var(--ink)"></span>All 25</button>
+    <button class="chip" data-filter="ground"><span class="dot" style="background:var(--oxblood)"></span>Impossible Ground</button>
+    <button class="chip" data-filter="time"><span class="dot" style="background:var(--foil)"></span>Deep Time</button>
+    <button class="chip" data-filter="resur"><span class="dot" style="background:var(--plum)"></span>Resurrection</button>
+    <button class="chip" data-filter="method"><span class="dot" style="background:var(--slate)"></span>Method &amp; Defiance</button>
+    <button class="chip" data-filter="frontier"><span class="dot" style="background:var(--bottle)"></span>Frontier</button>
+  </div>
+</div>
+
+<section class="route">
+  <h2>The Dossiers</h2>
+  <p class="route-sub">In route order. Coordinates are approximate — close enough to navigate by, precise enough to prove the point. Status tags: <strong>Open</strong> (regular tastings), <strong>Appointment</strong> (write ahead), <strong>Expedition</strong> (getting there is the tasting).</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="caveats">
+  <h2>Fine print, honestly stated</h2>
+  <p><strong>Hours change; volcanoes erupt.</strong> Confirm opening days before routing a trip around any single stop — several of these are family operations with the hours of family operations. Karseras runs Thursday–Saturday; La Garagista and Cacique Maravilla require correspondence; Ao Yun is functionally closed to casual visitors and belongs on this list anyway.</p>
+  <p><strong>Two stops carry real logistics.</strong> Chã das Caldeiras sits inside an active caldera that last erupted in 2014–15, and Château Musar's home region warrants checking current travel guidance before booking. Both are on the list because the difficulty is inseparable from the claim.</p>
+  <p><strong>The "unique claim" discipline forced omissions.</strong> Santorini could have been five entries; volcanic islands could have been ten. Where two candidates made the same argument, the one with the better visit won. Consider Tenerife's braided vines, Jerez's soleras, and Croatia's original Zinfandel plantings the honorable-mention shadow list.</p>
+</section>
+
+<footer>The Contrarian Cellar · Compiled July 2026 · No boxed Chardonnay was harmed</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const CATS = {
+  ground:  {label:'Impossible Ground', color:'#6B1F2A', cls:'cat-ground'},
+  time:    {label:'Deep Time',         color:'#9C7514', cls:'cat-time'},
+  resur:   {label:'Resurrection',      color:'#4A3157', cls:'cat-resur'},
+  method:  {label:'Method & Defiance', color:'#33566B', cls:'cat-method'},
+  frontier:{label:'Frontier',          color:'#28472F', cls:'cat-frontier'}
+};
+
+const STOPS = [
+{n:1, name:'La Garagista', place:'Barnard, Vermont, USA', lat:43.73, lng:-72.61, cat:'frontier', seal:'HYBRIDS AS FINE WINE', status:'appt',
+ body:`Vermont winters kill Vitis vinifera — the species behind essentially every famous wine you've heard of. Deirdre Heekin's answer was to stop apologizing for that and build a serious estate on cold-hardy French-American hybrids like Marquette, Frontenac, and La Crescent, farmed biodynamically on alpine hill farms. For a century, hybrids were wine's untouchable caste, legally barred from fine appellations in France. La Garagista is the strongest argument that the prejudice was cultural, not sensory — her pét-nats and skin-contact whites earned cult status in Paris wine bars, of all places.`,
+ drink:'Ci Confonde pét-nat; Vinu Jancu skin-contact La Crescent', visit:'Small farm operation — visits by arrangement only; bottles easier found at natural wine shops'},
+
+{n:2, name:'Stone Hill Winery', place:'Hermann, Missouri, USA', lat:38.704, lng:-91.437, cat:'resur', seal:'THE GRAPE THAT SAVED EUROPE', status:'open',
+ body:`Two claims in one cellar. First: Norton, a native American grape that makes dark, savory, defiantly non-foxy red wine — the only serious fine-wine grape born on this continent. Second: when phylloxera was annihilating Europe's vineyards in the 1870s, it was Missouri's state entomologist and Missouri rootstock, shipped east by the trainload, that let France graft its way back from the dead. Stone Hill, founded 1847 and among the largest wineries on earth before Prohibition gutted it, is where both stories live. Every Bordeaux you'll ever drink grows on American roots. Hermann is where you go to say thank you.`,
+ drink:'Estate Norton — decant it, it drinks like Rhône with an accent', visit:'Open daily; historic cellars tour included'},
+
+{n:3, name:'Casa Madero', place:'Parras de la Fuente, Coahuila, Mexico', lat:25.44, lng:-102.18, cat:'time', seal:'OLDEST IN THE AMERICAS', status:'open',
+ body:`Wine in the Western Hemisphere did not start in Napa, or Mendoza, or anywhere within two thousand miles of either. It started here: Hacienda San Lorenzo, founded 1597 in a spring-fed oasis in the Chihuahuan Desert, a winery that has operated across four centuries, a colonial empire, an independence war, and a revolution. Spanish authorities were so threatened by New World wine that they banned new plantings in 1699 — Parras survived partly by supplying the Church. Visiting is drinking at the taproot of every vine in the Americas.`,
+ drink:'Casa Madero 3V; the Chenin Blanc that wins medals off desert fruit', visit:'Open daily; tours of the 400-year-old hacienda, harvest festival in August'},
+
+{n:4, name:'Bodega Colomé', place:'Calchaquí Valley, Salta, Argentina', lat:-25.7, lng:-66.55, cat:'ground', seal:'HIGHEST VINES ON EARTH', status:'open',
+ body:`Colomé's Altura Máxima vineyard sits at roughly 3,111 meters — about 10,200 feet, higher than most ski resorts, in air so thin that ultraviolet exposure forces the grapes to build thick, pigment-saturated skins in self-defense. The result is Malbec of almost violent color and florality that cannot be replicated at sane elevations. The estate itself dates to 1831 with some pre-phylloxera vines still in production, and it is gloriously inconvenient: hours of dirt road from Salta, with a Relais & Châteaux inn and a James Turrell museum waiting at the end as an apology.`,
+ drink:'Altura Máxima Malbec if budget allows; Estate Malbec otherwise', visit:'Open with reservation; stay the night — you did not drive four hours to leave'},
+
+{n:5, name:'Cacique Maravilla', place:'Yumbel, Bío Bío, Chile', lat:-37.09, lng:-72.53, cat:'resur', seal:'PEASANT VINES, UNGRAFTED', status:'appt',
+ body:`Manuel Moraga Gutiérrez is the eighth generation working land his family received in 1776, planted with País — the humble mission grape Spanish colonists carried north-to-south through the Americas, dismissed for two centuries as jug wine. His ungrafted, dry-farmed, centuries-old bush vines on volcanic sand, fermented the old way into cloudy, thirst-quenching pipeño, are the flagship of Chile's most important quiet revolution: the rescue of campesino viticulture from the industrial monoculture up north. This is what wine was before it was a business category.`,
+ drink:'Pipeño de Yumbel, chilled, from a tumbler, as intended', visit:'By arrangement — Spanish helps, advance contact essential'},
+
+{n:6, name:'Chã Vinho do Fogo', place:'Chã das Caldeiras, Fogo, Cape Verde', lat:14.95, lng:-24.37, cat:'ground', seal:'INSIDE THE VOLCANO', status:'open',
+ body:`Not on a volcano — inside one. The village of Chã das Caldeiras sits at 1,700 meters on the caldera floor of Pico do Fogo, an active volcano whose 2014–15 eruption buried homes, vineyards, and the winery itself under lava. The community was evacuated, returned against government orders, replanted in the fresh ash, and rebuilt the winery. Vines grow directly in volcanic cinder off the Senegalese coast where no rational agronomy would put them, yielding reds, whites, and a sun-dried Muscat passito. The rebuilt adega does tastings a short walk from lava that is younger than the vines.`,
+ drink:'Chã Branco; the passito dried on volcanic stones', visit:'Open — pair with the pre-dawn summit hike of Pico do Fogo'},
+
+{n:7, name:'Bodegas El Grifo', place:'La Geria, Lanzarote, Canary Islands', lat:29.0, lng:-13.65, cat:'ground', seal:'ONE VINE PER CRATER', status:'open',
+ body:`Lanzarote gets desert-grade rainfall and constant Atlantic wind, and its surface is black volcanic ash from eruptions that buried the island's farmland in the 1730s. The solution, still in use: dig a funnel-shaped pit — a hoyo — down through meters of ash for every single vine, ring it with a crescent stone wall against the wind, and let the ash wick overnight humidity to the roots. No irrigation, no trellises, no machines possible, one vine per crater across an entire moonscape. El Grifo, founded 1775 and the oldest winery in the Canaries, makes saline Malvasía Volcánica from ungrafted vines phylloxera never reached.`,
+ drink:'Malvasía Volcánica Seco; the old-vine Canari sweet if offered', visit:'Open daily with a wine museum; walk La Geria at golden hour'},
+
+{n:8, name:'Azores Wine Company', place:'Pico Island, Azores, Portugal', lat:38.53, lng:-28.45, cat:'ground', seal:'VINES IN LAVA CORRALS', status:'open',
+ body:`Pico's vineyards are a UNESCO World Heritage site that looks like a fishing net thrown over a lava field: thousands of tiny stone corrals — currais — built by hand over centuries from broken basalt, each sheltering a few vines from salt wind on an island that is essentially a volcano in the mid-Atlantic. The vines grow in cracks in the rock, not soil. Azores Wine Company led the modern revival of this near-abandoned system, bottling electric, sea-spray whites from Arinto dos Açores and the nearly extinct Terrantez do Pico, in a winery where the ocean is visible from the fermentation hall.`,
+ drink:'Arinto dos Açores Sur Lees — Atlantic salinity in a glass', visit:'Open; tastings plus lodging amid the vineyard corrals'},
+
+{n:9, name:'Rathfinny Estate', place:'Sussex Downs, England', lat:50.8, lng:0.1, cat:'frontier', seal:'CHAMPAGNE MOVES NORTH', status:'open',
+ body:`The chalk under the Sussex Downs is the same Paris Basin seam that surfaces in Champagne, ninety minutes south across the water. For centuries that was a geological curiosity; a warming climate has made it a market threat. English sparkling now beats Champagne in blind tastings with enough regularity that Champagne houses have started buying English land — the quietest possible admission of where this is going. Rathfinny, planted from scratch on a south-facing chalk slope near the sea in 2012, is the frontier thesis in estate form: same rock, same grapes, same method, new latitude.`,
+ drink:'Blanc de Blancs — the chalk argument in its purest form', visit:'Open; cellar door, tasting room restaurant, vineyard walks to the Channel'},
+
+{n:10, name:'Domaine Berthet-Bondet', place:'Château-Chalon, Jura, France', lat:46.756, lng:5.621, cat:'method', seal:'SIX YEARS UNDER THE VEIL', status:'open',
+ body:`Everywhere else on earth, a winemaker who lets a barrel sit un-topped under a film of yeast for six years has been fired. In Château-Chalon it is the law. Vin jaune must age a minimum of six years and three months under a living veil of flor while the wine slowly oxidizes into something walnut-skinned, curry-spiced, and nearly immortal — then it's bottled in a squat 62cl clavelin, the volume said to survive from an original liter. Berthet-Bondet works from cellars beneath the clifftop village itself. It is the most acquired taste in French wine, and the most worth acquiring.`,
+ drink:'Château-Chalon vin jaune with aged Comté — a canonical pairing', visit:'Open; the village alone justifies the detour'},
+
+{n:11, name:'Familia Torres', place:'Penedès, Catalonia, Spain', lat:41.36, lng:1.65, cat:'resur', seal:'DE-EXTINCTION PROGRAM', status:'open',
+ body:`In the 1980s, Torres began running newspaper ads asking Catalan farmers to report any vine they couldn't identify. What came back — from ditches, abandoned terraces, and the backs of old orchards — included varieties presumed extinct since phylloxera: Forcada, Moneu, Gonfaus, Pirene. Decades of nursery work, virus cleanup, and micro-vinification later, several are back in commercial bottles for the first time in over a century. A giant family firm running a genuine genetic de-extinction program, partly because ancestral varieties may hold the drought and heat tolerance the region's future depends on.`,
+ drink:'Forcada white; Grans Muralles, which blends recovered varieties', visit:'Open daily; ask specifically for the ancestral varieties tasting'},
+
+{n:12, name:'Weingut Franzen — Calmont', place:'Bremm, Mosel, Germany', lat:50.1, lng:7.12, cat:'ground', seal:'STEEPEST VINEYARD IN EUROPE', status:'open',
+ body:`The Calmont is a slate wall above a hairpin bend of the Mosel with gradients approaching 65 degrees — widely cited as Europe's steepest vineyard. Workers clip into monorack rails and climbing lines to farm it; every pass of the harvest is done at angles where a dropped bucket doesn't stop rolling until the river. The vertiginous economics make no sense, which is why sites like this were being abandoned until growers like Franzen decided the Riesling — sun-trapped, slate-charged, impossibly concentrated — justified the mountaineering. Hike the via ferrata through the vines and your calves will co-sign the price of the bottle.`,
+ drink:'Calmont Riesling trocken; a Spätlese to taste the sun-trap', visit:'Open (tastings in Bremm); the Calmont klettersteig is free and unforgettable'},
+
+{n:13, name:'The Old Vine House', place:'Maribor, Slovenia', lat:46.557, lng:15.646, cat:'time', seal:'THE OLDEST VINE ALIVE', status:'open',
+ body:`Growing against a riverfront house in Maribor is a single Žametovka vine, over 400 years old, certified by Guinness as the oldest vine on earth still bearing fruit. It has outlived the Ottoman sieges, Napoleon, two world wars, and the phylloxera plague that killed nearly every vine in Europe. Each year its grapes are harvested with civic ceremony and vinified into roughly a hundred miniature bottles, given as protocol gifts by the city — you cannot buy one, which is exactly right. The house is now a small museum where you can taste wine from the old vine's propagated descendants.`,
+ drink:'Wines from the vine\u2019s grafted offspring, poured at the museum', visit:'Open year-round; time it with the Old Vine Festival harvest in autumn'},
+
+{n:14, name:'Disznókő', place:'Tokaj, Hungary', lat:48.135, lng:21.36, cat:'method', seal:'ROT AS A FEATURE', status:'open',
+ body:`Tokaj built the world's first great wine on a fungal infection. Botrytis cinerea — noble rot — shrivels ripe Furmint into candied, honey-saffron berries picked one at a time over multiple passes, then fermented into aszú wines that stay fresh for a century. So valuable was this method that Tokaj produced the world's first vineyard classification in 1737, decades before Bordeaux got around to it, and its wine had a standing line in European royal courts. Disznókő, a first-growth estate rebuilt to gleaming standards, is the clearest window into a method that turns decay into the longest-lived wine on earth.`,
+ drink:'Aszú 5 puttonyos; dry Furmint to see the grape without the rot', visit:'Open; cellar tours through mold-blackened tunnels, tastings by appointment on weekends'},
+
+{n:15, name:'Cricova', place:'Cricova, Moldova', lat:47.136, lng:28.862, cat:'method', seal:'AN UNDERGROUND CITY', status:'open',
+ body:`Cricova is not a cellar with tunnels; it is a subterranean city that happens to make wine. More than 120 kilometers of galleries bored into a limestone mine, with named streets, traffic signs, and tasting halls sixty to eighty meters underground — you tour it by vehicle. Moldova, a country whose economy leans on wine harder than almost any other on earth, keeps its national collection down here, including bottles looted from Göring's cellar. The sparkling wine, made by the traditional method in perfect geological climate control, is almost beside the point, and it's good.`,
+ drink:'Cricova traditional-method sparkling; Fetească Neagră from the still range', visit:'Open by booked tour; you will literally drive through the wine list'},
+
+{n:16, name:'Estate Argyros', place:'Episkopi, Santorini, Greece', lat:36.38, lng:25.44, cat:'ground', seal:'WOVEN AGAINST THE WIND', status:'open',
+ body:`Santorini's vines aren't trellised; they're braided. Growers weave each vine into a kouloura — a ground-hugging basket of its own canes — so the grapes ripen inside a living cage that shields them from wind violent enough to strip leaves and sand-blast fruit. Beneath the baskets, root systems centuries old run through pumice and ash that phylloxera cannot survive, on an island with almost no rain, drinking nighttime fog. Argyros, farming since 1903 with some of the island's oldest plantings, turns this into Assyrtiko of stony, saline ferocity — the wine equivalent of a whitewashed wall at noon.`,
+ drink:'Estate Assyrtiko; Vinsanto if you want the island\u2019s ancient sweet register', visit:'Open; book a vineyard walk to see the baskets, not just the bar'},
+
+{n:17, name:'Karseras Winery', place:'Doros, Cyprus', lat:34.79, lng:32.97, cat:'time', seal:'THE OLDEST NAMED WINE', status:'open',
+ body:`Commandaria is the oldest named wine still in production — christened by the Knights of St. John around 1192, victorious in a 13th-century royal tasting competition in France, and legally producible only in fourteen hillside villages above Limassol. Sun-dried Mavro and Xynisteri grapes make an amber wine of fig and honey that predates the very idea of wine brands by seven centuries. Bonus for the historically minded: Cyprus's vineyards were never conquered by phylloxera. Family-run Karseras in Doros makes nothing but Commandaria, in a village where they have been at it more or less since the Crusades.`,
+ drink:'Aged Commandaria alongside a young one — the decades are audible', visit:'Open Thursday–Saturday; drive the 14-village Commandaria route'},
+
+{n:18, name:'Chateau Musar', place:'Ghazir, Lebanon', lat:34.02, lng:35.66, cat:'method', seal:'WINE THROUGH WAR', status:'open',
+ body:`During Lebanon's fifteen-year civil war, Serge Hochar kept making wine — trucking grapes from the Bekaa Valley across active front lines to the winery north of Beirut, missing only two vintages in the entire conflict. What emerged was not just a story of nerve but a singular wine: Cabernet, Cinsault, and Carignan aged for seven years before release into something wild, oxidative, and unlike anything from anywhere else — a style critics spent decades arguing was either flawed or transcendent, which is how you know it matters. Musar is the proof that wine can be an act of national continuity.`,
+ drink:'Chateau Musar Rouge with 15+ years on it; the old-vine white is stranger and arguably greater', visit:'Cellar visits in Ghazir by arrangement — check current travel guidance first'},
+
+{n:19, name:'Zorah Wines', place:'Rind, Vayots Dzor, Armenia', lat:39.73, lng:45.2, cat:'time', seal:'FARMING THE BIRTHPLACE', status:'appt',
+ body:`In 2011, archaeologists working the Areni-1 cave announced the oldest known winery on earth: a 6,100-year-old press, fermentation jars, and grape residue, all a short walk from vineyards still farmed today. Zorah planted ungrafted, indigenous Areni Noir at 1,400 meters practically next door and ferments it in karas — the buried clay vessels of local tradition — knowingly making modern wine at the site where winemaking may have begun. Few places on earth collapse six millennia into a single glass this cleanly. The wine, all mountain herbs and sour cherry, holds up its end.`,
+ drink:'Karasì — Areni Noir raised in buried clay', visit:'By appointment; combine with the Areni-1 cave and Noravank monastery'},
+
+{n:20, name:'Pheasant\u2019s Tears', place:'Sighnaghi, Georgia', lat:41.62, lng:45.92, cat:'time', seal:'8,000 YEARS, ONE METHOD', status:'open',
+ body:`Georgia has made wine for roughly 8,000 years, and much of it the same way the whole time: whole grapes — skins, stems, seeds — buried in beeswax-lined clay qvevri beneath the earth to ferment, a method now on UNESCO's Intangible Cultural Heritage list. This isn't revivalism; it never stopped, surviving Persian, Ottoman, and Soviet rule as a load-bearing element of national identity. Pheasant's Tears in the hill town of Sighnaghi is the most hospitable door into the tradition: amber wines of tannic, tea-like grip from a catalog of five-hundred-odd native grapes, poured with polyphonic singing and a supra feast if you're lucky.`,
+ drink:'Rkatsiteli fermented on skins in qvevri — the canonical amber wine', visit:'Open, with a tavern; day-trip distance from Tbilisi'},
+
+{n:21, name:'Ao Yun', place:'Adong, Yunnan, China', lat:28.47, lng:98.9, cat:'ground', seal:'CABERNET IN THE HIMALAYAS', status:'exp',
+ body:`Ao Yun grows Cabernet at 2,200–2,600 meters in villages near the sacred Meili snow mountain, in Himalayan foothills reachable by hours of switchback road from Shangri-La. The altitude slows ripening to a crawl and the thin air changes the light itself; farming is done by hand by villagers across dozens of tiny parcels because machines can't work the terraces. It is the most extreme fine-wine project ever attempted at scale — LVMH spent four years just searching for the site. Visiting is close to impossible, which for one entry on this list is precisely the point: some claims are proven by remoteness.`,
+ drink:'Ao Yun\u2019s flagship blend — easier found in Hong Kong than at the source', visit:'Expedition class; the Meili pilgrimage roads get you near, the winery rarely says yes'},
+
+{n:22, name:'Grace Wine', place:'Katsunuma, Yamanashi, Japan', lat:35.66, lng:138.72, cat:'time', seal:'A THOUSAND-YEAR GRAPE', status:'open',
+ body:`Koshu, a pink-skinned grape, has grown in Yamanashi for on the order of a thousand years — arriving via the Silk Road and surviving in Japan as a table grape through eras when wine itself was foreign. Grace, a family winery now led by fifth-generation winemaker Ayana Misawa, took this heirloom seriously as a fine-wine grape: taut, subtle, citrus-and-rain whites built for washoku the way Muscadet is built for oysters. It is the rare case of a nation refining its own indigenous variety into world class rather than importing France's. Mount Fuji supervises from the horizon.`,
+ drink:'Grace Koshu Private Reserve; drink it with tempura and concede the thesis', visit:'Open (check days); Katsunuma is 90 minutes from Tokyo by train'},
+
+{n:23, name:'Hatten Wines', place:'Sanggalangit, Bali, Indonesia', lat:-8.14, lng:114.87, cat:'frontier', seal:'HARVEST WITHOUT SEASONS', status:'open',
+ body:`Eight degrees south of the equator, Bali has no winter — so Hatten's vines never go dormant. They grow evergreen on pergolas in North Bali's volcanic soil and are harvested roughly three times a year, every year, which is why Hatten's rosé has logged over 300 "vintages" since 1994. Textbook viticulture says this is impossible; the vine needs its winter sleep. New-latitude winemaking says the textbook was written in France. The wines are honest, tropical, and improving fast — and the fact of them is the attraction: a working answer to what wine becomes where seasons don't exist.`,
+ drink:'The Aga White and the traditional-method sparkling, cold, near the ocean', visit:'Open — cellar door in Sanur daily, vineyard visitor centre in the north'},
+
+{n:24, name:'Langmeil Winery', place:'Tanunda, Barossa Valley, Australia', lat:-34.52, lng:138.95, cat:'time', seal:'SHIRAZ ON 1843 ROOTS', status:'open',
+ body:`Because South Australia's quarantine walls kept phylloxera out, the Barossa holds something Europe lost forever: vines from before the plague, still on their own roots. Langmeil's Freedom vineyard, planted by a Prussian immigrant in 1843, contains some of the oldest surviving Shiraz vines on earth — gnarled, waist-high survivors that pre-date the destruction of Europe's original vineyards. Drinking the Freedom 1843 Shiraz is tasting an unbroken genetic line the Old World can no longer offer of its own flagship grape. The irony that Australia is now Syrah's deepest archive is best appreciated on site.`,
+ drink:'The Freedom 1843 Shiraz, standing near the vines that made it', visit:'Open daily; ask for the old-vineyard walk'},
+
+{n:25, name:'Klein Constantia', place:'Constantia, Cape Town, South Africa', lat:-34.04, lng:18.41, cat:'resur', seal:'A DEAD WINE RESURRECTED', status:'open',
+ body:`Constantia was once arguably the most famous wine on earth: Napoleon had it shipped to his exile on St. Helena, Jane Austen prescribed it for heartbreak in print, and European courts bid for it — then phylloxera and collapse killed it outright by the late 1800s. In the 1980s, Klein Constantia resurrected Vin de Constance from historical records, replanted Muscat de Frontignan on the original slopes, and relaunched the extinct wine itself in 1986. Not a tribute, a reconstruction — and it promptly rejoined the ranks of the world's great sweet wines. The route ends here: proof that even a dead legend can be argued back to life.`,
+ drink:'Vin de Constance — served, ideally, with nothing but the view of False Bay', visit:'Open daily; one of the most beautiful tasting rooms anywhere'}
+];
+
+// ---------- render cards ----------
+const grid = document.getElementById('grid');
+const STATUS = {open:['OPEN',''], appt:['APPOINTMENT','appt'], exp:['EXPEDITION','exp']};
+STOPS.forEach(s=>{
+  const c = CATS[s.cat];
+  const card = document.createElement('article');
+  card.className = 'card ' + c.cls;
+  card.id = 'stop-' + s.n;
+  card.dataset.cat = s.cat;
+  const latS = Math.abs(s.lat).toFixed(2) + '\u00B0' + (s.lat>=0?'N':'S');
+  const lngS = Math.abs(s.lng).toFixed(2) + '\u00B0' + (s.lng>=0?'E':'W');
+  const st = STATUS[s.status];
+  card.innerHTML = `
+    <span class="status ${st[1]}">${st[0]}</span>
+    <div class="card-top">
+      <div>
+        <div class="stop-no">Stop ${String(s.n).padStart(2,'0')} / 25 &middot; ${c.label}</div>
+        <h3>${s.name}</h3>
+        <div class="place">${s.place}</div>
+        <div class="coords">${latS} &nbsp;${lngS}</div>
+      </div>
+      <div class="seal" aria-hidden="true">${s.seal}</div>
+    </div>
+    <p class="body">${s.body}</p>
+    <dl class="facts">
+      <div><dt>Drink</dt><dd>${s.drink}</dd></div>
+      <div><dt>Visit</dt><dd>${s.visit}</dd></div>
+    </dl>
+    <button class="maplink" data-n="${s.n}">Show on map \u2197</button>`;
+  grid.appendChild(card);
+});
+
+// ---------- map ----------
+const map = L.map('map', {scrollWheelZoom:false, worldCopyJump:true}).setView([25,15],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; OpenStreetMap contributors &copy; CARTO', maxZoom:18
+}).addTo(map);
+
+// route line
+L.polyline(STOPS.map(s=>[s.lat,s.lng]), {
+  color:'#211D18', weight:1.2, dashArray:'4 6', opacity:.45
+}).addTo(map);
+
+const markers = {};
+STOPS.forEach(s=>{
+  const c = CATS[s.cat];
+  const icon = L.divIcon({
+    className:'', iconSize:[26,26], iconAnchor:[13,13],
+    html:`<div class="pin" style="background:${c.color}">${s.n}</div>`
+  });
+  const m = L.marker([s.lat,s.lng],{icon, title:s.name}).addTo(map);
+  m.bindPopup(`<span class="pop-name">${s.n}. ${s.name}</span>
+    <span class="pop-claim" style="color:${c.color}">${s.seal}</span>
+    ${s.place}<br><a class="pop-link" href="#stop-${s.n}">Read the dossier \u2193</a>`);
+  markers[s.n] = {m, cat:s.cat};
+});
+
+// map link buttons
+document.querySelectorAll('.maplink').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const n = +btn.dataset.n;
+    const s = STOPS.find(x=>x.n===n);
+    document.getElementById('map').scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(()=>{ map.setView([s.lat,s.lng], 6); markers[n].m.openPopup(); }, 450);
+  });
+});
+
+// ---------- filters ----------
+const chips = document.querySelectorAll('.chip');
+chips.forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const f = chip.dataset.filter;
+    chips.forEach(c=>{c.classList.toggle('active', c===chip); c.classList.remove('dimmed');});
+    if(f!=='all'){ chips.forEach(c=>{ if(c!==chip && c.dataset.filter!=='all') c.classList.add('dimmed'); }); }
+    document.querySelectorAll('.card').forEach(card=>{
+      card.classList.toggle('hidden', f!=='all' && card.dataset.cat!==f);
+    });
+    Object.values(markers).forEach(({m,cat})=>{
+      if(f==='all' || cat===f){ m.addTo(map); m.setOpacity(1); }
+      else { m.setOpacity(0.12); m.closePopup(); }
+    });
+  });
+});
+</script>
+</body>
+</html>
